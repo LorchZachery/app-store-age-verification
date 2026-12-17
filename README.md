@@ -2,6 +2,8 @@
 
 An open-source agent skill that helps app developers comply with US **app store age verification** and **age assurance** laws. It works out which laws apply to your app and checks their current status on the web. It scans your codebase, then writes the code for **Apple's Declared Age Range API** and **Google's Play Age Signals API**, for iOS, Android, React Native/Expo and Flutter.
 
+**[Age verification law guide and FAQ on lorchlabs.com](https://lorchlabs.com/skills/app-store-age-verification)**
+
 It works in Claude Code, Claude.ai, ChatGPT, Codex, Cursor, GitHub Copilot, Gemini CLI and other agents that support [Agent Skills](https://agentskills.io). It is vendor-neutral: no paid age-verification service and no SDK lock-in. Its helper scripts are plain Python 3 with no dependencies.
 
 > **Not legal advice.** These laws are in active litigation and change often. The skill makes your agent verify their current status on the web every time and cite its sources with dates. Have a lawyer review the result.
