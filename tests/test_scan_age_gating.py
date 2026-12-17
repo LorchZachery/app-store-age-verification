@@ -180,3 +180,47 @@ class Output(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RealAppFalsePositives(unittest.TestCase):
+    """Patterns seen when scanning a large real Expo app (Bluesky social-app)."""
+
+    def scan_tree(self, files):
+        import tempfile
+        d = tempfile.mkdtemp()
+        for rel, body in files.items():
+            path = os.path.join(d, rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w") as fh:
+                fh.write(body)
+        return scan.scan(d)
+
+    def test_sdk_levels_only_from_build_files_and_not_comments(self):
+        r = self.scan_tree({
+            "src/haptics/android.ts": "/*\n * Constants added after our minSdk (21)\n */\nconst minSdk = 19\n",
+            "android/app/build.gradle": "android {\n    // minSdk 16 was the old value\n    minSdk 26\n}\n",
+        })
+        sdks = [(v["file"], v["value"]) for v in r["versions"] if v["setting"] == "minSdk"]
+        self.assertEqual(sdks, [(os.path.join("android", "app", "build.gradle"), "26")])
+        self.assertNotIn("minSdk", hint_texts(r, "should"))
+
+    def test_expo_js_config_target_wins_over_dependency_package(self):
+        r = self.scan_tree({
+            "app.config.js": "module.exports = {ios: {deploymentTarget: '16.4'}}\n",
+            "modules/dep/ios/Package.swift": "platforms: [.iOS(.v15_1)]\n",
+        })
+        self.assertIn("iOS deployment target 16.4", hint_texts(r, "should"))
+
+    def test_mature_labels_alone_are_not_called_adults_only(self):
+        r = self.scan_tree({"src/labels.ts": "// hide nsfw posts unless opted in\nconst label = 'nsfw'\n"})
+        text = hint_texts(r, "should")
+        self.assertNotIn("likely an 18+ app", text)
+        self.assertIn("mature content", text)
+
+    def test_dating_still_flagged_adults_only(self):
+        r = self.scan_tree({"src/App.tsx": "const mode = 'dating'\nconst label = 'nsfw'\n"})
+        self.assertIn("dating, mature: likely an 18+ app", hint_texts(r, "should"))
+
+    def test_commented_birthdate_in_schema_is_ignored(self):
+        r = self.scan_tree({"src/storage/schema.ts": "  /**\n   * when this account's birthdate was last updated\n   */\n  lastSeen?: string\n"})
+        self.assertNotIn("age_field_schema", kinds(r))
