@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs web access to verify current law status. Scripts need Python 3 (standard library only).
 metadata:
   author: Lorch Labs LLC
-  version: "1.0.0"
+  version: "1.0.1"
   homepage: https://github.com/LorchZachery/app-store-age-verification
 ---
 
