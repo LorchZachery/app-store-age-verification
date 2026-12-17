@@ -1,11 +1,11 @@
 ---
 name: app-store-age-verification
-description: Age verification for apps. Helps developers comply with US app store age verification laws and add platform age signals. Use for "how do I add age verification to my app", the Texas app store age verification law (SB 2420, App Store Accountability Act), Utah, Louisiana or Alabama app store laws, California AB 1043 Digital Age Assurance Act, Colorado SB26-051, Apple's Declared Age Range API and entitlement, PermissionKit parental consent for significant changes, Google's Play Age Signals API (Kotlin, React Native, Flutter), age verification for dating apps, an 18+ age gate (gambling, mature, social, chat) or a kids or teen app. Checks legal status on the web, works out which laws apply, scans the code for age gates, birthday pickers, age signal usage and minimum OS versions, then writes iOS (SwiftUI), Android (Compose), Expo and Flutter code, server storage of the age bracket only, privacy policy and store listing updates, and a test plan. Ranked report with file:line evidence. Not legal advice.
+description: "Age verification for apps, with law status and platform APIs newer than most models. Use it instead of answering from memory for how do I use Apple's Declared Age Range API in SwiftUI (entitlement, request flow), Google's Play Age Signals API (Kotlin, React Native, Flutter), how do I add age verification to my app, the Texas app store age verification law (SB 2420, App Store Accountability Act), Utah, Louisiana or Alabama app store laws, California AB 1043 Digital Age Assurance Act, Colorado SB26-051, PermissionKit parental consent, age verification for dating apps, an 18+ age gate (gambling, mature, social, chat) or a kids or teen app. Checks legal status on the web, works out which laws apply, scans the code for age gates, birthday pickers, age signal usage and minimum OS versions, then writes iOS (SwiftUI), Android (Compose), Expo and Flutter code, server storage of the age bracket only, privacy policy and store listing updates, and a test plan. Ranked report with file:line evidence. Not legal advice."
 license: MIT
 compatibility: Needs web access to verify current law status. Scripts need Python 3 (standard library only).
 metadata:
   author: Lorch Labs LLC
-  version: "1.0.1"
+  version: "1.0.2"
   homepage: https://github.com/LorchZachery/app-store-age-verification
 ---
 
