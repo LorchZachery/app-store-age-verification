@@ -73,13 +73,16 @@ VERSION_RULES = [
     ("ios", "IPHONEOS_DEPLOYMENT_TARGET", re.compile(r"IPHONEOS_DEPLOYMENT_TARGET\s*=\s*\"?([\d.]+)")),
     ("ios", "Package.swift .iOS", re.compile(r"\.iOS\(\s*(?:\.v(\d+)(?:_(\d+))?|\"([\d.]+)\")\s*\)")),
     ("ios", "Podfile platform :ios", re.compile(r"platform\s+:ios\s*,\s*['\"]([\d.]+)['\"]")),
-    ("ios", "Expo deploymentTarget", re.compile(r"\"deploymentTarget\"\s*:\s*\"([\d.]+)\"")),
+    ("ios", "Expo deploymentTarget", re.compile(r"""\bdeploymentTarget['"]?\s*:\s*['"]([\d.]+)['"]""")),
     ("android", "minSdk", re.compile(r'\bminSdk(?:Version)?"?\s*[=:(\s]\s*([\w.]+)')),
     ("android", "targetSdk", re.compile(r'\btargetSdk(?:Version)?"?\s*[=:(\s]\s*([\w.]+)')),
     ("android", "compileSdk", re.compile(r'\bcompileSdk(?:Version)?"?\s*[=:(\s]\s*([\w.]+)')),
     ("android", "play age-signals", re.compile(r"com\.google\.android\.play:age-signals:([\w.\-]+)")),
     ("android", "play age-signals", re.compile(r"module\s*=\s*\"com\.google\.android\.play:age-signals\"\s*,\s*version\s*=\s*\"([\w.\-]+)\"")),
 ]
+# Android SDK levels are only read from build and config files, never from app source or comments.
+ANDROID_BUILD_FILE = re.compile(r"(\.gradle(\.kts)?|\.toml|\.properties|AndroidManifest\.xml|^app\.(json|config\.[jt]s))$")
+COMMENT_LINE = re.compile(r"^\s*(//|/?\*|#|<!--)")
 CATEGORY_RE = {k: re.compile(v) for k, v in CATEGORY_RULES.items()}
 SIGNAL_RE = [(k, re.compile(p), n) for k, p, n in SIGNAL_RULES]
 
@@ -173,6 +176,8 @@ def scan(repo, max_per_kind=25):
                 findings.append({"kind": kind, "file": rel, "line": lineno, "text": snippet, "note": note})
 
             for platform, setting, rx in VERSION_RULES:
+                if COMMENT_LINE.match(line) or (setting.endswith("Sdk") and not ANDROID_BUILD_FILE.search(name)):
+                    continue
                 m = rx.search(line)
                 if m:
                     value = ".".join(g for g in m.groups() if g) if setting == "Package.swift .iOS" else m.group(1)
@@ -182,7 +187,7 @@ def scan(repo, max_per_kind=25):
                     add(kind, note)
             if BIRTH.search(line) and DEFAULT_DATE.search(line):
                 add("default_birthday", "Birthday appears pre-filled or defaulted; start empty so users must choose")
-            elif is_schema and AGE_FIELD.search(line):
+            elif is_schema and AGE_FIELD.search(line) and not COMMENT_LINE.match(line):
                 add("age_field_schema", "Age or birthdate stored in a schema/migration/model")
             elif BIRTH.search(line):
                 add("birthdate_input", "Birthdate handling")
@@ -252,7 +257,8 @@ def make_hints(r):
         hint("should", "No significant-change handling found (PermissionKit SignificantAppUpdateTopic / showSignificantUpdateAcknowledgment). Needed before shipping a significant change to Texas minors.")
     if ios and "apple_rating_or_revocation" not in kinds:
         hint("should", "No RESCIND_CONSENT (App Store Server Notifications) or AppStore.ageRatingCode handling found.")
-    for v in vers.get("IPHONEOS_DEPLOYMENT_TARGET", []) + vers.get("Package.swift .iOS", []) + vers.get("Podfile platform :ios", []) + vers.get("Expo deploymentTarget", []):
+    # The app's own target first; a Swift package's minimum (often a dependency) last.
+    for v in vers.get("Expo deploymentTarget", []) + vers.get("Podfile platform :ios", []) + vers.get("IPHONEOS_DEPLOYMENT_TARGET", []) + vers.get("Package.swift .iOS", []):
         t = version_tuple(v["value"])
         if t and t < (26,):
             hint("should", "iOS deployment target %s is below 26: wrap Declared Age Range in `if #available(iOS 26.0, *)` (26.2+ for eligibility, 26.4+ for regulatory features) and keep a fallback gate." % v["value"],
@@ -270,11 +276,15 @@ def make_hints(r):
     if "expo-age-range" in {d["name"] for d in r["dependencies"]}:
         hint("should", "expo-age-range returns lowerBound 18 on iOS below 26 and on web. Check Platform/OS version before trusting an adult result.")
     if "age_field_schema" in kinds:
-        hint("should", "Age or birthdate stored server-side. Prefer storing only the age bracket, its source and check time.", kinds["age_field_schema"])
+        hint("should", "Age or birthdate stored in a data model (server or device). Prefer storing only the age bracket, its source and check time.", kinds["age_field_schema"])
     if "birthdate_input" in kinds and "apple_age_signal" not in kinds and "google_age_signal" not in kinds and "cross_platform_age_package" not in kinds:
         hint("should", "Self-declared birthday is the only age check found. Use it only as a fallback when no platform signal is available.", kinds["birthdate_input"])
-    adult = [c for c in ("dating", "gambling", "mature") if c in r["category_hints"]]
+    adult = [c for c in ("dating", "gambling") if c in r["category_hints"]]
+    if "mature" in r["category_hints"] and not adult:
+        hint("should", "Code mentions mature content. If that content is the app's main purpose it may need an 18+ rating; if it is filtered or labeled user content, rate the app for its general audience. Confirm the store age rating and run applicability.py with the matching --audience.",
+             r["category_hints"]["mature"]["examples"])
     if adult:
+        adult += ["mature"] if "mature" in r["category_hints"] else []
         hint("should", "Code mentions %s: likely an 18+ app. Run applicability.py with --audience adults_only and confirm the store age rating." % ", ".join(adult),
              [e for c in adult for e in r["category_hints"][c]["examples"]])
     if not any(f["kind"].startswith("privacy") for f in r["findings"]):
