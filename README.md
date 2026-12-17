@@ -140,4 +140,6 @@ No. It is an engineering aid, and it ends every report with questions for your l
 
 [MIT](LICENSE). Copyright (c) 2026 Lorch Labs LLC.
 
+More free skills from Lorch Labs: [Backcountry trip planner (hiking time calculator)](https://github.com/LorchZachery/backcountry-trip-planner) · [App business review (legal review and launch checklist)](https://github.com/LorchZachery/app-business-review)
+
 <sub>Made by Lorch Labs LLC · [lorchlabs.com](https://lorchlabs.com) · [admin@lorchlabs.com](mailto:admin@lorchlabs.com)</sub>
