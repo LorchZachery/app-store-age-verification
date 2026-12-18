@@ -8,6 +8,14 @@ It works in Claude Code, Claude.ai, ChatGPT, Codex, Cursor, GitHub Copilot, Gemi
 
 > **Not legal advice.** These laws are in active litigation and change often. The skill makes your agent verify their current status on the web every time and cite its sources with dates. Have a lawyer review the result.
 
+**Quick install** for Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI and other agents:
+
+```bash
+npx skills add LorchZachery/app-store-age-verification
+```
+
+The Claude Code plugin, Claude.ai and ChatGPT steps are under [Install](#install).
+
 ## Questions it answers
 
 - How do I add **age verification for apps** like mine? **How to verify age on App Store** and Google Play accounts, and what does my app receive?
@@ -55,20 +63,20 @@ The full details and sources are in [`references/laws.md`](skills/app-store-age-
 
 ## Install
 
-### Claude Code
-
-```
-/plugin marketplace add LorchZachery/app-store-age-verification
-/plugin install app-store-age-verification@app-store-age-verification
-```
-
-### Codex, Cursor, GitHub Copilot, Gemini CLI and other agents
+### Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI and other agents
 
 ```
 npx skills add LorchZachery/app-store-age-verification
 ```
 
 This uses the open-source [`skills` CLI](https://github.com/vercel-labs/skills), which installs into the right folder for each supported agent.
+
+### Claude Code plugin
+
+```
+/plugin marketplace add LorchZachery/app-store-age-verification
+/plugin install app-store-age-verification@app-store-age-verification
+```
 
 ### Claude.ai and ChatGPT
 
