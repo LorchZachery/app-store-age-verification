@@ -20,13 +20,15 @@ import sys
 
 SKIP_DIRS = {".git", ".hg", ".svn", "node_modules", "Pods", "Carthage", "DerivedData", "build", ".build",
              ".gradle", ".dart_tool", ".pub-cache", "vendor", "dist", ".next", ".expo", "venv", ".venv",
-             "__pycache__", ".idea", ".swiftpm", "coverage"}
+             "__pycache__", ".idea", ".swiftpm", "coverage", ".yarn", "target", ".cxx", ".turbo", ".parcel-cache",
+             ".svelte-kit", ".nuxt", ".output", ".cache", "intermediates", "generated", "xcuserdata",
+             ".fvm", ".symlinks", "ephemeral"}
 SKIP_FILES = {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "Podfile.lock", "pubspec.lock",
               "Package.resolved", "gradle.lockfile", "Cargo.lock", "composer.lock"}
 CODE_EXTS = {".swift", ".m", ".mm", ".h", ".kt", ".kts", ".java", ".gradle", ".js", ".jsx", ".ts", ".tsx",
              ".mjs", ".cjs", ".dart", ".py", ".rb", ".go", ".php", ".cs", ".sql", ".prisma", ".graphql", ".gql",
              ".json", ".yaml", ".yml", ".toml", ".xml", ".plist", ".entitlements", ".pbxproj", ".xcconfig",
-             ".html", ".vue", ".svelte", ".strings", ".arb"}
+             ".html", ".vue", ".svelte", ".strings", ".arb", ".properties"}
 SCHEMA_EXTS = {".sql", ".prisma", ".graphql", ".gql"}
 SCHEMA_PATH = re.compile(r"(?<![a-z])(migrations?|schemas?|models|entit(?:y|ies))(?![a-z])")
 MAX_BYTES = 1_000_000
@@ -74,11 +76,12 @@ VERSION_RULES = [
     ("ios", "Package.swift .iOS", re.compile(r"\.iOS\(\s*(?:\.v(\d+)(?:_(\d+))?|\"([\d.]+)\")\s*\)")),
     ("ios", "Podfile platform :ios", re.compile(r"platform\s+:ios\s*,\s*['\"]([\d.]+)['\"]")),
     ("ios", "Expo deploymentTarget", re.compile(r"""\bdeploymentTarget['"]?\s*:\s*['"]([\d.]+)['"]""")),
-    ("android", "minSdk", re.compile(r'\bminSdk(?:Version)?"?\s*[=:(\s]\s*([\w.]+)')),
-    ("android", "targetSdk", re.compile(r'\btargetSdk(?:Version)?"?\s*[=:(\s]\s*([\w.]+)')),
-    ("android", "compileSdk", re.compile(r'\bcompileSdk(?:Version)?"?\s*[=:(\s]\s*([\w.]+)')),
+    ("android", "minSdk", re.compile(r'\bminSdk(?:Version)?"?\s*[=:(\s]\s*["\']?([\w.]+)')),
+    ("android", "targetSdk", re.compile(r'\btargetSdk(?:Version)?"?\s*[=:(\s]\s*["\']?([\w.]+)')),
+    ("android", "compileSdk", re.compile(r'\bcompileSdk(?:Version)?"?\s*[=:(\s]\s*["\']?([\w.]+)')),
     ("android", "play age-signals", re.compile(r"com\.google\.android\.play:age-signals:([\w.\-]+)")),
     ("android", "play age-signals", re.compile(r"module\s*=\s*\"com\.google\.android\.play:age-signals\"\s*,\s*version\s*=\s*\"([\w.\-]+)\"")),
+    ("android", "play age-signals", re.compile(r"module\s*=\s*\"com\.google\.android\.play:age-signals\"\s*,\s*version\.ref\s*=\s*\"([\w.\-]+)\"")),
 ]
 # Android SDK levels are only read from build and config files, never from app source or comments.
 ANDROID_BUILD_FILE = re.compile(r"(\.gradle(\.kts)?|\.toml|\.properties|AndroidManifest\.xml|^app\.(json|config\.[jt]s))$")
@@ -118,7 +121,10 @@ def version_tuple(v):
 
 
 def detect_platforms(rel, name, text, platforms, deps):
-    if name in ("project.pbxproj", "Podfile") or name.endswith((".swift", ".entitlements")):
+    if name in ("project.pbxproj", "Podfile") or name.endswith(".entitlements") or \
+            (name == "Package.swift" and ".iOS" in text) or \
+            (name.endswith(".swift") and re.search(r"(?m)^\s*import\s+(UIKit|SwiftUI)\b", text)) or \
+            (name == "Info.plist" and "UIApplication" in text):
         platforms.add("ios")
     if name == "AndroidManifest.xml" or (name in ("build.gradle", "build.gradle.kts") and re.search(r"(?m)^\s*android\s*\{", text)):
         platforms.add("android")
@@ -181,9 +187,12 @@ def scan(repo, max_per_kind=25):
                 m = rx.search(line)
                 if m:
                     value = ".".join(g for g in m.groups() if g) if setting == "Package.swift .iOS" else m.group(1)
+                    if "version.ref" in m.group(0):
+                        ref = re.search(r"(?m)^\s*" + re.escape(value) + r"\s*=\s*[\"']([\w.\-]+)[\"']", text)
+                        value = ref.group(1) if ref else value
                     versions.append({"platform": platform, "setting": setting, "value": value, "file": rel, "line": lineno})
             for kind, rx, note in SIGNAL_RE:
-                if rx.search(line):
+                if rx.search(line) and not COMMENT_LINE.match(line):  # a mention in a comment is not API use
                     add(kind, note)
             if BIRTH.search(line) and DEFAULT_DATE.search(line):
                 add("default_birthday", "Birthday appears pre-filled or defaulted; start empty so users must choose")
@@ -338,4 +347,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdout, sys.stderr):  # Windows pipes default to cp1252, which can't print emoji
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())
