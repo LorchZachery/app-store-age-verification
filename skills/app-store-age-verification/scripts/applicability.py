@@ -112,6 +112,8 @@ def check_law(law, a):
         return "app is not distributed in %s" % law["state"]
     if law["model"] == "app_store" and not set(a["platforms"]) - {"web"}:
         return "app is not distributed through an app store"
+    if law["model"] == "os_signal" and set(a["platforms"]) == {"web"}:
+        return "website only: these laws reach applications installed on a device; confirm if you also ship an app"
     if "open_source" in law["exemptions"] and a["open_source"]:
         return "open-source exemption (confirm the license qualifies)"
     if "no_personal_data" in law["exemptions"] and not a["processes_personal_data"]:
@@ -243,4 +245,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdout, sys.stderr):  # Windows pipes default to cp1252, which can't print emoji
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())

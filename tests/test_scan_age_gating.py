@@ -1,5 +1,6 @@
 import json
 import os
+import tempfile as tempfile
 import subprocess
 import sys
 import unittest
@@ -128,7 +129,7 @@ class TrickyRepos(unittest.TestCase):
         self.assertTrue(any(v["value"] == "0.0.3" for v in r["versions"]), r["versions"])
 
     def test_odd_package_json_does_not_crash(self):
-        repo = self.make({"a/package.json": "null", "b/package.json": "[" * 200000, "App.swift": "let x = 1\n"})
+        repo = self.make({"a/package.json": "null", "b/package.json": "[" * 200000, "App.swift": "import SwiftUI\nlet x = 1\n"})
         self.assertEqual(scan.scan(repo)["platforms"], ["ios"])
 
     def test_ranges_limits_and_test_data_are_not_default_birthdays(self):
@@ -176,6 +177,42 @@ class Output(unittest.TestCase):
         self.assertIn("flutter", json.loads(out.stdout)["platforms"])
         self.assertEqual(subprocess.run([sys.executable, script, "--help"], capture_output=True).returncode, 0)
         self.assertEqual(subprocess.run([sys.executable, script, os.path.join(FIXTURES, "nope")], capture_output=True).returncode, 2)
+
+
+class KitReview(unittest.TestCase):
+    """Kit ponytail review and audit, 2026-12-21."""
+
+    def make(self, files):
+        d = tempfile.mkdtemp()
+        for rel, text in files.items():
+            p = os.path.join(d, rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w") as f:
+                f.write(text)
+        return d
+
+    def test_18_comment_mention_is_not_api_use(self):
+        repo = self.make({"App/Gate.swift": "import SwiftUI\n// TODO: call requestAgeRange later\n"})
+        self.assertNotIn("apple_declared_age_range", kinds(scan.scan(repo)))
+
+    def test_19_and_32_toml_quotes_version_ref_and_properties(self):
+        repo = self.make({
+            "gradle/libs.versions.toml": '[versions]\nminSdk = "24"\nageSignals = "0.0.6"\n[libraries]\n'
+                                         'age = { module = "com.google.android.play:age-signals", version.ref = "ageSignals" }\n',
+            "gradle.properties": "targetSdk=35\n",
+            "app/src/main/AndroidManifest.xml": "<manifest/>\n"})
+        v = {(x["setting"], x["value"]) for x in scan.scan(repo)["versions"]}
+        self.assertIn(("minSdk", "24"), v)
+        self.assertIn(("play age-signals", "0.0.6"), v)
+        self.assertIn(("targetSdk", "35"), v)
+
+    def test_34_swift_without_ios_ui_is_not_ios(self):
+        repo = self.make({"Sources/Tool/main.swift": "import Foundation\nprint(1)\n"})
+        self.assertNotIn("ios", scan.scan(repo)["platforms"])
+
+    def test_35_build_folders_skipped(self):
+        repo = self.make({"target/x.js": "const isAdult = true\n", ".yarn/y.js": "const isAdult = true\n"})
+        self.assertEqual(kinds(scan.scan(repo)), {})
 
 
 if __name__ == "__main__":

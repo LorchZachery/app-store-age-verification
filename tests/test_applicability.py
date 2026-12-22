@@ -64,6 +64,9 @@ class Applicability(unittest.TestCase):
         r = evaluate(platforms=[])
         self.assertEqual(ids(r), {"ca-ab1043", "co-sb26-051"})
 
+    def test_36_web_only_is_not_told_ab1043_applies(self):
+        self.assertEqual(ids(evaluate(platforms=["web"])), set())
+
     def test_dates_and_staleness(self):
         r = evaluate(as_of=datetime.date(2027, 6, 1), states=["UT", "CA"])
         statuses = {law["id"]: law["status"] for law in r["applicable"]}
