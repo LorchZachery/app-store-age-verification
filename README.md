@@ -4,6 +4,8 @@ An open-source agent skill that helps app developers comply with US **app store 
 
 **[Age verification law guide and FAQ on lorchlabs.com](https://lorchlabs.com/skills/app-store-age-verification)**
 
+> **Part of the [Business Compliance Kit](https://github.com/LorchZachery/business-compliance-kit).** This skill also ships in the free kit with seven other small-business compliance skills: 1099 contractor sorting, AI hiring notices, California's right to a human, Android developer verification, app launch review, California SaaS sales tax and debt collector call rules. Install all eight with `npx skills add LorchZachery/business-compliance-kit`, or connect ChatGPT and other MCP clients to `https://compliance-mcp.lorchlabs.com/mcp`. [Kit guide on lorchlabs.com](https://lorchlabs.com/skills/business-compliance-kit).
+
 It works in Claude Code, Claude.ai, ChatGPT, Codex, Cursor, GitHub Copilot, Gemini CLI and other agents that support [Agent Skills](https://agentskills.io). It is vendor-neutral: no paid age-verification service and no SDK lock-in. Its helper scripts are plain Python 3 with no dependencies.
 
 > **Not legal advice.** These laws are in active litigation and change often. The skill makes your agent verify their current status on the web every time and cite its sources with dates. Have a lawyer review the result.
